@@ -6,12 +6,24 @@ from pydantic import BaseModel, Field
 class Problem(BaseModel):
     platform: str = "cf"
     id: str  # contohnya "1873E"
-    contest_id: int
-    index: str
+    contest_id: int = 0  # khusus Codeforces
+    index: str = ""  # khusus Codeforces
     name: str
     rating: int | None = None
     tags: list[str] = Field(default_factory=list)
     solved_count: int = 0
+    difficulty: str | None = None  # LeetCode: Easy / Medium / Hard
+    slug: str | None = None  # LeetCode: titleSlug untuk tautan
+    paid_only: bool = False
+
+    @property
+    def url(self) -> str | None:
+        """Tautan ke halaman soal (None bila datanya belum cukup)."""
+        if self.platform == "lc":
+            return f"https://leetcode.com/problems/{self.slug}/" if self.slug else None
+        if self.platform == "cf" and self.contest_id and self.index:
+            return f"https://codeforces.com/problemset/problem/{self.contest_id}/{self.index}"
+        return None
 
 
 class Attempt(BaseModel):
@@ -30,6 +42,7 @@ class Solved(BaseModel):
     name: str = ""
     rating: int | None = None
     tags: list[str] = Field(default_factory=list)
+    difficulty: str | None = None
     solved_at: str
     attempts: int = 1
     verified: bool = True

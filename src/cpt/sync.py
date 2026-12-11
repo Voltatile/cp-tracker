@@ -17,7 +17,7 @@ def build_solved(
     meta: dict[str, Problem],
     scanned: ScanResult,
 ) -> list[Solved]:
-    files = scanned.primary_by_id()
+    files = ScanResult([f for f in scanned.files if f.platform == "cf"], []).primary_by_id()
     by_problem: dict[str, list[Attempt]] = {}
     for a in sorted(attempts, key=lambda x: (x.time, x.submission_id or 0)):
         by_problem.setdefault(a.id, []).append(a)

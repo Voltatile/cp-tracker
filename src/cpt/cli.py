@@ -187,6 +187,9 @@ def daily(
         row = clean_text(f"{ICONS[pk.role]}: {p.id}  {p.name} ({p.rating}; {', '.join(p.tags) or '-'}) — {pk.reason}")
         console.print(row, markup=False)
         lines.append(f"- {row}")
+        if p.url:  # baris sendiri supaya bisa diklik di terminal
+            console.print(f"   {p.url}", markup=False, highlight=False, soft_wrap=True)
+            lines.append(f"  {p.url}")
     if not picks:
         console.print("[yellow]Tidak ada kandidat yang cocok.[/yellow]")
     try:
