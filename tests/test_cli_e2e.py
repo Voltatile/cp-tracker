@@ -94,8 +94,10 @@ def test_sync_idempotent_and_no_tmp_leftovers(ws, monkeypatch):
     do_sync(monkeypatch)
     snap = {p.name: p.read_bytes() for p in (ws / ".cptrack").glob("*.json*")}
     do_sync(monkeypatch)
-    assert {p.name: p.read_bytes() for p in (ws / ".cptrack").glob("*.json*") if p.name != "problems.json"} == \
-        {k: v for k, v in snap.items() if k != "problems.json"}
+    now = {p.name: p.read_bytes() for p in (ws / ".cptrack").glob("*.json*")}
+    bak = now.pop("solved.jsonl.bak")  # cadangan sebelum menimpa: isinya solved.jsonl sync sebelumnya
+    assert bak == snap["solved.jsonl"]
+    assert now == snap
     assert not list(ws.rglob("*.tmp"))
 
 

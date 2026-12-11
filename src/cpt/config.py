@@ -30,6 +30,9 @@ class DailyCfg(BaseModel):
     target_delta: int = 0
     stretch_delta: int = 200
     candidate_pool: int = Field(15, ge=3)
+    platform: Literal["cf", "lc"] = "cf"
+    create_files: bool = True  # buat file kerja di today/ untuk tiap soal rekomendasi
+    language: Literal["cpp", "py"] = "cpp"
 
 
 class AccountsCfg(BaseModel):

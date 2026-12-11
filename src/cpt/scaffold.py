@@ -6,6 +6,7 @@ from pathlib import Path
 CPT_TOML = '''# Akun yang disinkronkan. Soal dianggap AC bila AC di akun mana pun.
 [accounts]
 cf = []          # contoh: ["handle_utama", "handle_lain"]
+leetcode = []    # username LeetCode publik (opsional; file di leetcode/ tetap dihitung)
 
 [analysis]
 recent_window = 30
@@ -22,6 +23,9 @@ warmup_delta   = -100
 target_delta   = 0
 stretch_delta  = 200
 candidate_pool = 15
+platform       = "cf"    # cf | lc (bisa diganti per panggilan: cpt daily --platform lc)
+create_files   = true    # buat file kerja di today/ untuk tiap soal; sync memindahkannya saat selesai
+language       = "cpp"   # cpp | py
 '''
 
 AGENTS_MD = """# AGENTS.md — instruksi untuk agent AI

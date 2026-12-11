@@ -5,10 +5,10 @@ soal yang sudah kamu selesaikan. Semua data berupa file teks lokal; tanpa databa
 
 - **Sync** dari satu atau beberapa akun Codeforces (AC di akun mana pun dihitung).
 - **Level & statistik** per tag dari soal AC terbaru.
-- **Rekomendasi harian**: pemanasan, target, tantangan — dengan fokus tag bebas (`--focus dp,greedy`)
+- **Rekomendasi harian** dengan link soal: pemanasan, target, tantangan — dengan fokus tag bebas (`--focus dp,greedy`)
   atau permintaan bebas lewat AI (`--ask "pengen sliding window campur graph"`).
 
-Saat ini hanya Codeforces yang didukung.
+Platform: **Codeforces** (lengkap) dan **LeetCode** (lihat bagian LeetCode). TLX belum didukung.
 
 ## Instalasi
 
@@ -40,15 +40,74 @@ cpt daily                # 3 soal hari ini
 | Perintah | Fungsi |
 |---|---|
 | `cpt init [folder]` | Membuat kerangka folder kerja. Tidak pernah menimpa file yang sudah ada. |
-| `cpt sync` | Mengambil data Codeforces dan memindai `cf/`. Menulis `solved.jsonl`, `attempts.jsonl`, `stats.json` di `.cptrack/`. Bila satu akun gagal, seluruh sync dibatalkan. |
-| `cpt stats` | Menampilkan hasil sync terakhir. |
-| `cpt daily` | Memilih 3 soal yang belum kamu kerjakan. |
+| `cpt sync` | Mengambil data Codeforces dan LeetCode, memindai `cf/` dan `leetcode/`, lalu memproses file di `today/`. Menulis `solved.jsonl` (+ cadangan `.bak`), `attempts.jsonl`, `stats.json`, `stats_lc.json` di `.cptrack/`. Bila satu akun Codeforces gagal, seluruh sync dibatalkan; bila LeetCode gagal, hanya diberi peringatan. |
+| `cpt stats [--platform lc]` | Menampilkan hasil sync terakhir. |
+| `cpt daily [--platform lc]` | Memilih 3 soal yang belum kamu kerjakan, mencetak link, dan membuat file kerja di `today/`. |
 | `cpt daily --focus dp,greedy [--match all]` | Membatasi ke soal ber-tag tersebut (salah satu / semua). Tag salah ketik diberi saran. |
-| `cpt daily --ask "kalimat bebas"` | AI memilih dari daftar kandidat; lihat bagian AI. |
+| `cpt daily --ask "kalimat bebas"` | AI memilih dari daftar kandidat; lihat bagian AI. Sync otomatis dijalankan dulu. |
+| `cpt daily --more` | Soal baru ditambahkan (3 lagi) tanpa mengulang yang sudah tampil hari ini. Sync otomatis dulu. |
+| `cpt daily --replace` | Seperti `--more`, tapi file hari ini yang belum disentuh (masih template) dihapus. |
+| `cpt daily --platform all --ask "..."` | Kandidat Codeforces + LeetCode digabung, AI memilih; lihat bagian bawah. |
+| `--yes` / `--no-sync` | Lanjut tanpa bertanya / lewati sync otomatis. |
+
+## File kerja harian (`today/`)
+
+`cpt daily` membuat satu file per soal rekomendasi di `today/` (mis. `today/cf/510A.cpp`), berisi blok
+komentar dengan nama soal, link, dan status:
+
+```cpp
+// cpt:begin
+// 510A  Fox And Snake (800) — implementation
+// https://codeforces.com/problemset/problem/510/A
+// status: belum
+// cpt: {...}
+// cpt:end
+```
+
+Saat `cpt sync`:
+- Soal yang sudah AC (menurut API) atau yang statusnya kamu ubah jadi `status: done` **dipindah** ke folder platform
+  (`cf/510A.cpp`, `leetcode/1.two_sum.cpp`). Tujuan yang sudah ada tidak ditimpa (dipakai akhiran `_2`).
+- Soal hari sebelumnya yang belum selesai: bila file **sama persis dengan template** (tidak ada tambahan di atas, di dalam blok, atau di kodenya) dihapus; bila **sudah kamu ubah**
+  dipindah ke `scratch/belum-selesai/<tanggal>/` (tidak pernah dihapus).
+- Hanya file yang punya blok `cpt:` yang disentuh, dan hanya baris di dalam blok yang ditulis ulang.
+  Kode dan akhir baris (LF/CRLF) kamu tidak berubah.
+- `status: done` manual dicatat sebagai "tercatat", bukan "terverifikasi".
+
+Matikan lewat `[daily] create_files = false`; bahasa lewat `[daily] language = "py"`.
+
+## LeetCode
+
+Isi `[accounts] leetcode = ["username"]` (opsional) lalu `cpt sync`. Pakai `cpt daily --platform lc`,
+`cpt stats --platform lc`, atau atur `[daily] platform = "lc"`.
+
+- Katalog soal diambil dari endpoint GraphQL publik LeetCode (tidak resmi, tanpa login, di-cache 7 hari).
+  Cookie atau token **tidak pernah** dipakai.
+- LeetCode hanya membuka sekitar 20 AC terakhir milik username publik. Tiap `sync` AC baru **ditambahkan** ke
+  catatan dan yang lama tidak dihapus, jadi rajin `sync`.
+- Solusi di `leetcode/<nomor>[.slug].cpp` dihitung selesai (`verified: false`, tanpa bukti AC).
+- Tidak ada rating angka: level = median Easy/Medium/Hard dari soal selesai terbaru. Peran: pemanasan = satu tingkat di
+  bawah, target = level, tantangan = satu tingkat di atas. Soal berbayar dibuang.
+- "Tag lemah" = tag populer yang paling jarang kamu selesaikan (LeetCode tidak memberi data percobaan).
+- Bila LeetCode gagal diakses, `sync` tetap menyelesaikan Codeforces dan memberi peringatan.
+- Bukti AC hanya dari ~20 AC terakhir. Kalau kamu menyelesaikan lebih dari itu di antara dua `sync`, soal di `today/` yang terlewat tidak dikenali; ketik `status: done` di filenya.
+
+## Sync otomatis, `--more`, dan `--platform all`
+
+- `daily --ask`, `--more`, dan `--replace` menjalankan `sync` dulu supaya soal yang baru kamu selesaikan tidak ditawarkan lagi.
+  Sebelumnya dicek tanpa mengubah apa pun: kalau ada file `today/` dari hari lalu yang sudah kamu ubah tapi belum selesai
+  (akan diarsipkan ke `scratch/belum-selesai/`), namanya ditampilkan dan kamu ditanya dulu. Mode non-interaktif membatalkan
+  kecuali `--yes`; `--no-sync` melewati sync. Kalau sync gagal (offline), perintah lanjut dengan data terakhir plus peringatan.
+- `--more` tidak pernah mengulang soal yang sudah ada di `today/` hari ini, dan bisa dikombinasikan dengan `--ask/--focus/--platform`.
+- `--platform all` (wajib `--ask`): kandidat dari tiap platform yang datanya ada digabung, AI memilih 3 soal, dan tiap soal
+  mendapat link serta file kerja di folder platformnya sendiri. Kesulitan dinormalkan secara **kasar**:
+  CF <1000 ≈ Easy, 1000–1499 ≈ Medium, ≥1500 ≈ Hard; peran pemanasan/target/tantangan diurutkan menurut tingkat itu.
+  Tag setara antar platform (mis. `dp` ↔ `Dynamic Programming`) dijelaskan ke AI dan dipakai di `--focus`.
+  TLX belum termasuk (tanpa kesulitan/tag). Kalau AI gagal, perintah berhenti dengan pesan, tidak diam-diam memilih sendiri.
 
 ## Aturan penamaan file
 
 Solusi Codeforces: `cf/<contestId><index>.<ext>`, mis. `cf/1950A.cpp`, `cf/1951B1.py`.
+Solusi LeetCode: `leetcode/<nomor>[.<slug>].<ext>`, mis. `leetcode/1.two_sum.cpp`, `leetcode/21.cpp`.
 Salinan seperti `cf/1950A_2.cpp` dianggap solusi soal yang sama. File yang namanya tidak cocok
 dilaporkan oleh `sync`, tidak ditebak.
 
@@ -65,6 +124,7 @@ dilaporkan oleh `sync`, tidak ditebak.
 ```toml
 [accounts]
 cf = ["handle_utama", "handle_lain"]
+leetcode = ["username"]
 
 [analysis]
 recent_window = 30
@@ -81,6 +141,9 @@ warmup_delta   = -100
 target_delta   = 0
 stretch_delta  = 200
 candidate_pool = 15
+platform       = "cf"
+create_files   = true
+language       = "cpp"
 ```
 
 ## Fitur AI (`--ask`)

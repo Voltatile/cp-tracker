@@ -57,3 +57,42 @@ def analyze(
         "tags": dict(sorted(out_tags.items())),
         "weak_tags": weak,
     }
+
+
+DIFF_VALUE = {"Easy": 1, "Medium": 2, "Hard": 3}
+DIFF_NAME = {v: k for k, v in DIFF_VALUE.items()}
+MIN_TAG_PROBLEMS = 50  # tag LeetCode yang terlalu langka tidak dijadikan "paling jarang dilatih"
+
+
+def analyze_lc(solved: list[Solved], catalog: list[Problem], cfg: AnalysisCfg) -> dict:
+    """Level LeetCode = median difficulty soal selesai terbaru (Easy=1, Medium=2, Hard=3).
+
+    LeetCode hanya memberi AC terbaru, jadi soal yang punya file di leetcode/ ikut dihitung.
+    Tidak ada data percobaan, maka tidak ada AC rate: tag lemah = tag populer yang paling jarang
+    kamu selesaikan.
+    """
+    known = [s for s in solved if s.difficulty in DIFF_VALUE]
+    known.sort(key=lambda s: (s.solved_at, int(s.id[3:]) if s.id[3:].isdigit() else 0))  # file tanpa waktu: urut nomor
+    recent = known[-cfg.recent_window:]
+    level = None
+    if recent:
+        med = median(DIFF_VALUE[s.difficulty] for s in recent)  # type: ignore[index]
+        level = int(med + 0.5)
+    done_tags: dict[str, int] = {}
+    for s in solved:
+        for t in s.tags:
+            done_tags[t] = done_tags.get(t, 0) + 1
+    size: dict[str, int] = {}
+    for p in catalog:
+        for t in p.tags:
+            size[t] = size.get(t, 0) + 1
+    popular = [t for t, n in size.items() if n >= MIN_TAG_PROBLEMS]
+    weak = sorted(popular, key=lambda t: (done_tags.get(t, 0) / size[t], t))[:3]
+    return {
+        "level": level,
+        "level_name": DIFF_NAME.get(level) if level else None,
+        "solved_count": len(solved),
+        "verified_count": sum(s.verified for s in solved),
+        "tags": {t: {"solved": n, "of": size.get(t)} for t, n in sorted(done_tags.items())},
+        "weak_tags": weak,
+    }

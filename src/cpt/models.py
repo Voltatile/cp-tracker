@@ -17,6 +17,20 @@ class Problem(BaseModel):
     paid_only: bool = False
 
     @property
+    def hardness(self) -> int:
+        """Ukuran kesulitan untuk mengurutkan: rating (CF) atau 1/2/3 (LeetCode Easy/Medium/Hard)."""
+        if self.rating is not None:
+            return self.rating
+        return {"Easy": 1, "Medium": 2, "Hard": 3}.get(self.difficulty or "", 0)
+
+    @property
+    def tier(self) -> int:
+        """Tingkat kasar 1/2/3 yang bisa dibandingkan antar platform (CF: <1000, <1500, selebihnya)."""
+        if self.rating is not None:
+            return 1 if self.rating < 1000 else 2 if self.rating < 1500 else 3
+        return self.hardness
+
+    @property
     def url(self) -> str | None:
         """Tautan ke halaman soal (None bila datanya belum cukup)."""
         if self.platform == "lc":
